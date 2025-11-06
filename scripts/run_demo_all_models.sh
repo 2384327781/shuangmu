@@ -53,8 +53,9 @@ for model in "${MODELS[@]}"; do
         echo "Start: $(date +%H:%M:%S)"
         echo "========================================"
 
-        # Run demo with timeout to auto-close
-        timeout 3s python3 demo.py \
+        # Run demo with timeout to auto-close visualization window
+        # Need enough time for model loading (2-3s) + inference (1-2s) + saving (1s) + visualization attempt (3s)
+        timeout 15s python3 demo.py \
             --checkpoint_path "checkpoints/${model}.pth" \
             --left_file data/left/left1.png \
             --right_file data/right/right1.png \
