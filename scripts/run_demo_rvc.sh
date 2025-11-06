@@ -37,7 +37,12 @@ echo "✅ Model and data ready"
 echo "Starting demo visualization..."
 
 # Run demo (will show a window with disparity visualization)
-python3 demo.py --checkpoint_path checkpoints/rvc_pretrain.pth
+python3 demo.py \
+    --checkpoint_path checkpoints/rvc_pretrain.pth \
+    --left_file data/left/left1.png \
+    --right_file data/right/right1.png \
+    --intrinsic_file K_d455.txt \
+    --out_dir demo_output/rvc_pretrain
 
 echo "========================================"
 echo "Demo completed!"
