@@ -1,0 +1,14 @@
+checkpoints/
+outputs/
+__pycache__/
+*.pyc
+*.pth
+*.npz
+*.npy
+*.pfm
+*.ply
+*.log
+data/
+results*/
+20251103*/
+K_d455.txt
