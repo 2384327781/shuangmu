@@ -54,7 +54,7 @@ for model in "${MODELS[@]}"; do
         echo "========================================"
 
         # Run demo with timeout to auto-close
-        timeout 3s python3 demo.py --checkpoint-path "checkpoints/${model}.pth" 2>/dev/null || true
+        timeout 3s python3 demo.py --checkpoint_path "checkpoints/${model}.pth" 2>/dev/null || true
 
         echo "✓ Completed"
         echo "End: $(date +%H:%M:%S)"

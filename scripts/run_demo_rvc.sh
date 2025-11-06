@@ -37,7 +37,7 @@ echo "✅ Model and data ready"
 echo "Starting demo visualization..."
 
 # Run demo (will show a window with disparity visualization)
-python3 demo.py --checkpoint-path checkpoints/rvc_pretrain.pth
+python3 demo.py --checkpoint_path checkpoints/rvc_pretrain.pth
 
 echo "========================================"
 echo "Demo completed!"
