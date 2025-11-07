@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Generate summary of all point clouds
+# 生成所有点云的统计摘要
 
 cd "/home/root123/文档/YUAN MA/BridgeDepth-main-demo"
 
 echo "========================================"
-echo "BridgeDepth Point Cloud Generation Summary"
+echo "BridgeDepth 点云生成统计摘要"
 echo "========================================"
 echo ""
 
@@ -12,13 +12,13 @@ declare -a MODELS=("sf" "l_sf" "kitti" "eth3d_pretrain" "eth3d" "middlebury_pret
 declare -A MODEL_NAMES=(
     ["sf"]="Scene Flow BasicEncoder"
     ["l_sf"]="Scene Flow ConvNext-Tiny"
-    ["kitti"]="KITTI Fine-tuned"
-    ["eth3d_pretrain"]="ETH3D Pretrain"
-    ["eth3d"]="ETH3D Fine-tuned"
-    ["middlebury_pretrain"]="Middlebury Pretrain"
-    ["middlebury"]="Middlebury Fine-tuned"
-    ["rvc_pretrain"]="RVC Pretrain (Recommended)"
-    ["rvc"]="RVC Fine-tuned"
+    ["kitti"]="KITTI 微调"
+    ["eth3d_pretrain"]="ETH3D 预训练"
+    ["eth3d"]="ETH3D 微调"
+    ["middlebury_pretrain"]="Middlebury 预训练"
+    ["middlebury"]="Middlebury 微调"
+    ["rvc_pretrain"]="RVC 预训练 (推荐)"
+    ["rvc"]="RVC 微调"
 )
 
 total_ply=0
@@ -36,12 +36,12 @@ done
 
 echo ""
 echo "========================================"
-echo "Total: $total_ply point clouds, $total_depth depth maps"
+echo "总计: $total_ply 个点云, $total_depth 个深度图"
 total_size=$(du -sh outputs/ 2>/dev/null | awk '{print $1}')
-echo "Total size: $total_size"
+echo "总大小: $total_size"
 echo "========================================"
 echo ""
-echo "View point clouds in VSCode:"
-echo "1. Install extension: '3D Point Cloud Visualizer (PLY, ...)'"
-echo "2. Click on any .ply file to view"
+echo "在 VSCode 中查看点云:"
+echo "1. 安装扩展: '3D Point Cloud Visualizer (PLY, ...)'"
+echo "2. 点击任意 .ply 文件即可查看"
 echo "========================================"

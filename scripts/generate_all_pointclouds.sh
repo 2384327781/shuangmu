@@ -1,50 +1,50 @@
 #!/usr/bin/env bash
-# Generate point clouds for all models from disparity maps
-# Don't exit on error, continue processing all models
+# 批量点云生成脚本 - 为所有模型的视差图生成点云
+# 即使出错也继续处理所有模型
 set +e
 
-# Get project directory
+# 获取项目目录
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 PROJECT_DIR="$( cd "$SCRIPT_DIR/.." && pwd )"
 cd "$PROJECT_DIR"
 
 echo "========================================"
-echo "Batch Point Cloud Generation"
-echo "Date: $(date)"
+echo "批量点云生成"
+echo "日期: $(date)"
 echo "========================================"
 
-# Define all models
+# 定义所有模型
 declare -a MODELS=("sf" "l_sf" "kitti" "eth3d_pretrain" "eth3d" "middlebury_pretrain" "middlebury" "rvc_pretrain" "rvc")
 declare -A MODEL_NAMES=(
     ["sf"]="Scene Flow BasicEncoder"
     ["l_sf"]="Scene Flow ConvNext-Tiny"
-    ["kitti"]="KITTI Fine-tuned"
-    ["eth3d_pretrain"]="ETH3D Pretrain"
-    ["eth3d"]="ETH3D Fine-tuned"
-    ["middlebury_pretrain"]="Middlebury Pretrain"
-    ["middlebury"]="Middlebury Fine-tuned"
-    ["rvc_pretrain"]="RVC Pretrain (Recommended)"
-    ["rvc"]="RVC Fine-tuned"
+    ["kitti"]="KITTI 微调"
+    ["eth3d_pretrain"]="ETH3D 预训练"
+    ["eth3d"]="ETH3D 微调"
+    ["middlebury_pretrain"]="Middlebury 预训练"
+    ["middlebury"]="Middlebury 微调"
+    ["rvc_pretrain"]="RVC 预训练 (推荐)"
+    ["rvc"]="RVC 微调"
 )
 
 total_generated=0
 total_skipped=0
 
-# Process each model
+# 处理每个模型
 for model in "${MODELS[@]}"; do
     echo ""
     echo "========================================"
-    echo "Processing: ${MODEL_NAMES[$model]} ($model)"
+    echo "正在处理: ${MODEL_NAMES[$model]} ($model)"
     echo "========================================"
 
     if [ ! -d "outputs/$model" ]; then
-        echo "⚠ Directory outputs/$model not found, skipping..."
+        echo "⚠ 目录 outputs/$model 不存在，跳过..."
         continue
     fi
 
     model_count=0
 
-    # Process each image (left1 to left5)
+    # 处理每张图像 (left1 到 left5)
     for i in 1 2 3 4 5; do
         disp_file="outputs/$model/left${i}_disp.npy"
         rgb_file="data/left/left${i}.png"
@@ -52,19 +52,19 @@ for model in "${MODELS[@]}"; do
         ply_file="outputs/$model/left${i}_cloud.ply"
 
         if [ ! -f "$disp_file" ]; then
-            echo "  ⚠ left${i}_disp.npy not found, skipping..."
+            echo "  ⚠ left${i}_disp.npy 不存在，跳过..."
             ((total_skipped++))
             continue
         fi
 
         if [ -f "$ply_file" ]; then
-            echo "  ✓ left${i}_cloud.ply already exists, skipping..."
+            echo "  ✓ left${i}_cloud.ply 已存在，跳过..."
             ((model_count++))
             ((total_generated++))
             continue
         fi
 
-        echo "  → Generating left${i}_cloud.ply..."
+        echo "  → 正在生成 left${i}_cloud.ply..."
 
         python3 tools/disp_to_depth_and_ply.py \
             --k_txt K_d455.txt \
@@ -76,26 +76,26 @@ for model in "${MODELS[@]}"; do
 
         if [ -f "$ply_file" ]; then
             size=$(du -h "$ply_file" | cut -f1)
-            echo "  ✓ left${i}_cloud.ply generated ($size)"
+            echo "  ✓ left${i}_cloud.ply 生成成功 ($size)"
             ((model_count++))
             ((total_generated++))
         else
-            echo "  ✗ Failed to generate left${i}_cloud.ply"
+            echo "  ✗ left${i}_cloud.ply 生成失败"
             ((total_skipped++))
         fi
     done
 
-    echo "Model summary: $model_count point clouds"
+    echo "模型小结: $model_count 个点云"
 done
 
 echo ""
 echo "========================================"
-echo "Batch Generation Complete"
-echo "Date: $(date)"
+echo "批量生成完成"
+echo "日期: $(date)"
 echo "========================================"
-echo "Total point clouds generated: $total_generated"
-echo "Total skipped/failed: $total_skipped"
+echo "总计生成点云: $total_generated"
+echo "跳过/失败: $total_skipped"
 echo ""
-echo "Point clouds saved in outputs/*/left*_cloud.ply"
-echo "View with: VSCode + 3D Point Cloud Visualizer extension"
+echo "点云已保存至 outputs/*/left*_cloud.ply"
+echo "查看方式: VSCode + 3D Point Cloud Visualizer 扩展"
 echo "========================================"
