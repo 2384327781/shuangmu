@@ -316,12 +316,12 @@ python3 tools/visualize_depth.py \
 **现象**：所有模型的 demo 输出目录为空。
 
 **修复**：将 timeout 从 3 秒增加到 15 秒。
-
+ 
 ```bash
-# 修改前
-timeout 3s python3 demo.py ...
-
-# 修改后（允许足够时间）
+#  修改前
+ti   meout 3s python3 demo.py ...
+   
+#                                                                                                        修改后（允许足够时间）
 # 模型加载(2-3s) + 推理(1-2s) + 保存(1s) + 可视化尝试(3s) = ~10s
 timeout 15s python3 demo.py ...
 ```
