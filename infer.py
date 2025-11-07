@@ -1,3 +1,22 @@
+# ============================================================================
+# BridgeDepth 批量推理脚本 (infer.py)
+# ============================================================================
+# 功能:
+# 1. 批量处理多对立体图像
+# 2. 生成视差图 (.png 和 .npy)
+# 3. 支持标准数据集 (KITTI, ETH3D, Middlebury) 提交格式生成
+#
+# 关键特性:
+# - ❌ 不需要相机内参 (只输出视差，不做深度转换)
+# - ✅ 快速批量处理
+# - ✅ 支持自定义图像对
+# - ✅ 自动保存 float32 视差 (.npy) 用于后续深度转换
+#
+# 与 demo.py 的区别:
+# - infer.py: 批量 + 只输出视差
+# - demo.py: 单张 + 输出视差 + 深度 + 点云
+# ============================================================================
+
 import argparse
 import multiprocessing as mp
 import os
@@ -59,49 +78,77 @@ def get_parser():
 
 @torch.no_grad()
 def run_on_dataset(dataset, model, output, find_output_path=None, show_attr="disparity"):
-    model.eval()
+    """
+    在数据集上批量运行推理
+
+    参数:
+        dataset: 图像对数据集 (StereoDataset)
+        model: BridgeDepth 模型
+        output: 输出目录路径
+        find_output_path: 输出路径查找函数
+        show_attr: 可视化属性 ("disparity" 或 "error")
+
+    输出:
+        - 彩色视差图: {output_path}.png
+        - 浮点视差图: {output_path}_disp.npy (关键! 用于后续深度转换)
+    """
+    model.eval()  # 评估模式
 
     for idx in range(len(dataset)):
+        # ========== 加载样本 ==========
         sample = dataset[idx]
-        rgb = sample["img1"].permute(1, 2, 0).numpy()
+        rgb = sample["img1"].permute(1, 2, 0).numpy()  # (C, H, W) → (H, W, C)
         viz = visualization.Visualizer(rgb)
 
+        # ========== 准备网络输入 ==========
+        # 添加批次维度: (C, H, W) → (1, C, H, W)
         sample["img1"] = sample["img1"][None]
         sample["img2"] = sample["img2"][None]
+
+        # ========== 神经网络推理 ==========
         result_dict = model(sample)
 
+        # ========== 可视化处理 ==========
         if show_attr == "error":
+            # 误差图可视化 (需要 ground truth)
             valid = sample["valid"]
             disp_gt = sample["disp"]
             disp_pred = result_dict["disp"][0].to(disp_gt.device)
             error = torch.abs(disp_pred - disp_gt).abs()
-            # valid mask
+            # 有效掩码: 深度 > 0 且 < 最大值
             valid = valid & (disp_gt > 0) & (disp_gt < cfg.TEST.EVAL_MAX_DISP[0])
             error[~valid] = 0
             visualized_output = viz.draw_error_map(error)
         elif show_attr == "disparity":
-            disp_pred = result_dict["disp_pred"][0].cpu()
+            # 视差图可视化 (默认)
+            disp_pred = result_dict["disp_pred"][0].cpu()  # 去掉批次维度
             visualized_output = viz.draw_disparity(disp_pred, colormap="kitti")
         else:
-            raise ValueError(f"not supported visualization attribute {show_attr}")
+            raise ValueError(f"不支持的可视化属性: {show_attr}")
 
+        # ========== 保存结果 ==========
         file_path = dataset.image_list[idx][0]
         if output:
             assert find_output_path is not None
             output_path = os.path.join(output, find_output_path(file_path))
             dirname = os.path.dirname(output_path)
             os.makedirs(dirname, exist_ok=True)
+
+            # 保存彩色视差图 (.png)
             visualized_output.save(output_path)
 
-            # Also save float disparity as .npy for downstream depth conversion
+            # ===== 关键: 保存浮点视差 (.npy) =====
+            # 这是后续深度转换所必需的！
+            # 彩色 PNG 无法恢复精确的浮点视差值
             if show_attr == "disparity":
                 npy_path = output_path.rsplit('.', 1)[0] + '_disp.npy'
                 np.save(npy_path, disp_pred.numpy().astype(np.float32))
         else:
+            # 交互式显示
             cv2.namedWindow(f"{show_attr}", cv2.WINDOW_NORMAL)
             cv2.imshow(f"{show_attr}", visualized_output.get_image()[:, :, ::-1])
             if cv2.waitKey(0) == 27:
-                break  # esc to quit
+                break  # ESC 退出
 
 
 @torch.no_grad()
