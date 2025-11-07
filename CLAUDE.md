@@ -1133,3 +1133,301 @@ Z = depth
 - **语言**: 简体中文
 
 ---
+
+## BridgeDepth 模型权重目录结构 (2025-11-07)
+
+### 概述
+
+本项目使用 9 个预训练模型进行立体匹配推理，通过**符号链接策略**优化存储空间，避免重复下载相同的模型文件。
+
+**9 个模型列表**：
+1. **sf** - Scene Flow BasicEncoder (基础编码器)
+2. **l_sf** - Scene Flow ConvNext-Tiny (大型模型)
+3. **kitti** - KITTI 微调
+4. **eth3d_pretrain** - ETH3D 预训练
+5. **eth3d** - ETH3D 微调
+6. **middlebury_pretrain** - Middlebury 预训练
+7. **middlebury** - Middlebury 微调
+8. **rvc_pretrain** - RVC 预训练 (**推荐用于红外结构光**)
+9. **rvc** - RVC 微调
+
+---
+
+### 目录结构详解
+
+#### 【本地实际文件】(占用磁盘空间)
+
+```
+checkpoints/
+├── bridge_kitti.pth          1.4 GB  (KITTI 微调模型)
+├── bridge_rvc_pretrain.pth   1.4 GB  (RVC 预训练 - 红外推荐)
+├── bridge_rvc.pth            1.4 GB  (RVC 微调)
+└── README_LOCAL.md           1.6 KB  (说明文档)
+
+总计: 4.2 GB
+```
+
+这 3 个模型文件是本地独有的，专门为红外结构光和 KITTI 数据集准备。
+
+#### 【符号链接 → 其他项目】(不占空间)
+
+```
+checkpoints/
+├── sf.pth                    → /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_sf.pth
+├── l_sf.pth                  → /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_l_sf.pth
+├── eth3d_pretrain.pth        → /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_eth3d_pretrain.pth
+├── eth3d.pth                 → /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_eth3d.pth
+├── middlebury_pretrain.pth   → /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_middlebury_pretrain.pth
+└── middlebury.pth            → /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_middlebury.pth
+
+指向位置: /home/root123/gongcheng/BridgeDepth-main/checkpoints/
+节省空间: ~2.8 GB (6 个模型)
+```
+
+这 6 个模型通过符号链接共享，避免重复存储相同的模型文件。
+
+#### 【符号链接 → 本地文件】(方便访问)
+
+```
+checkpoints/
+├── kitti.pth         → bridge_kitti.pth
+├── rvc_pretrain.pth  → bridge_rvc_pretrain.pth
+└── rvc.pth           → bridge_rvc.pth
+```
+
+这些符号链接提供简短的文件名，方便命令行使用：
+```bash
+# 使用短名称
+python infer.py --from-pretrained rvc_pretrain ...
+
+# 等价于
+python infer.py --from-pretrained bridge_rvc_pretrain.pth ...
+```
+
+---
+
+### 存储策略优势
+
+| 策略 | 说明 | 空间节省 |
+|-----|------|---------|
+| **符号链接共享模型** | 6 个模型指向其他项目，避免重复下载 | ~2.8 GB |
+| **本地重要模型** | kitti, rvc_pretrain, rvc 本地保存 | - |
+| **总占用空间** | 4.2 GB (vs 完整本地存储需要 ~12.6 GB) | **节省 67%** |
+
+**关键优势**：
+1. ✅ **节省存储空间** - 不重复下载相同模型
+2. ✅ **灵活访问** - 所有 9 个模型都可直接使用
+3. ✅ **独立维护** - 重要模型 (rvc_pretrain) 本地保存，不受其他项目影响
+4. ✅ **快速部署** - 只需下载 3 个重要模型即可开始使用
+
+---
+
+### 使用方法
+
+#### 1. 检查模型完整性
+
+```bash
+cd checkpoints/
+ls -lh *.pth
+```
+
+**预期输出**：
+- 9 个 .pth 文件 (3 个真实文件 + 6 个符号链接)
+- 真实文件显示大小 (~1.4G)
+- 符号链接显示 `->` 指向路径
+
+#### 2. 使用模型推理
+
+```bash
+# 推荐: RVC 预训练模型 (红外结构光)
+python infer.py --from-pretrained rvc_pretrain \
+    --input data/left data/right \
+    --output outputs/rvc_pretrain
+
+# 其他模型
+python infer.py --from-pretrained sf --input data/left data/right --output outputs/sf
+python infer.py --from-pretrained kitti --input data/left data/right --output outputs/kitti
+```
+
+#### 3. 添加新模型
+
+如果下载了新模型，放入 checkpoints/ 目录：
+
+```bash
+# 下载新模型
+wget -P checkpoints/ https://huggingface.co/.../bridge_newmodel.pth
+
+# 创建简短名称符号链接
+cd checkpoints/
+ln -s bridge_newmodel.pth newmodel.pth
+
+# 使用新模型
+python infer.py --from-pretrained newmodel ...
+```
+
+---
+
+### 模型下载地址
+
+**HuggingFace 仓库**: [aeolusguan/BridgeDepth](https://huggingface.co/aeolusguan/BridgeDepth/tree/main)
+
+**推荐下载顺序** (按需选择)：
+
+1. **必需** (红外结构光):
+   - `bridge_rvc_pretrain.pth` (1.4 GB) - **推荐首选**
+
+2. **可选** (对比实验):
+   - `bridge_sf.pth` (1.4 GB) - 基础模型
+   - `bridge_l_sf.pth` (1.4 GB) - 大型模型
+   - `bridge_kitti.pth` (1.4 GB) - KITTI 微调
+
+3. **基准测试**:
+   - `bridge_eth3d_pretrain.pth`, `bridge_eth3d.pth`
+   - `bridge_middlebury_pretrain.pth`, `bridge_middlebury.pth`
+   - `bridge_rvc.pth`
+
+**下载示例**：
+```bash
+cd ~/下载/
+wget https://huggingface.co/aeolusguan/BridgeDepth/resolve/main/bridge_rvc_pretrain.pth
+wget https://huggingface.co/aeolusguan/BridgeDepth/resolve/main/bridge_kitti.pth
+
+# 移动到 checkpoints/
+mv bridge_rvc_pretrain.pth bridge_kitti.pth /path/to/BridgeDepth-main-demo/checkpoints/
+```
+
+---
+
+### 符号链接管理
+
+#### 创建符号链接
+
+```bash
+cd checkpoints/
+
+# 创建指向其他项目的符号链接
+ln -s /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_sf.pth sf.pth
+
+# 创建本地简短名称
+ln -s bridge_rvc_pretrain.pth rvc_pretrain.pth
+```
+
+#### 检查符号链接状态
+
+```bash
+# 查看符号链接详情
+ls -l checkpoints/*.pth
+
+# 检查符号链接是否有效 (绿色 = 有效, 红色 = 失效)
+ls --color=auto -l checkpoints/*.pth
+
+# 查找失效的符号链接
+find checkpoints/ -type l ! -exec test -e {} \; -print
+```
+
+#### 修复失效的符号链接
+
+如果其他项目的路径改变，符号链接会失效：
+
+```bash
+# 删除失效的链接
+rm checkpoints/sf.pth
+
+# 重新创建指向新路径
+ln -s /new/path/to/BridgeDepth-main/checkpoints/bridge_sf.pth checkpoints/sf.pth
+```
+
+---
+
+### 完整文件清单
+
+```bash
+$ tree checkpoints/
+checkpoints/
+├── bridge_kitti.pth           # 1.4G  [本地文件]
+├── bridge_rvc_pretrain.pth    # 1.4G  [本地文件]
+├── bridge_rvc.pth             # 1.4G  [本地文件]
+├── README_LOCAL.md            # 1.6K  [说明文档]
+├── sf.pth -> /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_sf.pth
+├── l_sf.pth -> /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_l_sf.pth
+├── kitti.pth -> bridge_kitti.pth
+├── eth3d_pretrain.pth -> /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_eth3d_pretrain.pth
+├── eth3d.pth -> /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_eth3d.pth
+├── middlebury_pretrain.pth -> /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_middlebury_pretrain.pth
+├── middlebury.pth -> /home/root123/gongcheng/BridgeDepth-main/checkpoints/bridge_middlebury.pth
+├── rvc_pretrain.pth -> bridge_rvc_pretrain.pth
+└── rvc.pth -> bridge_rvc.pth
+
+总计: 4.2 GB 本地 + 2.8 GB 链接 = 7.0 GB 可用模型
+实际占用: 4.2 GB (节省 67%)
+```
+
+---
+
+### 相关脚本
+
+**批量推理脚本** (使用所有模型):
+- [scripts/run_all_9_models_fast.sh](scripts/run_all_9_models_fast.sh) - 并行推理 9 个模型
+- [scripts/generate_all_pointclouds.sh](scripts/generate_all_pointclouds.sh) - 批量生成点云
+- [scripts/summary_pointclouds.sh](scripts/summary_pointclouds.sh) - 统计点云生成结果
+
+**单模型演示脚本**:
+- [scripts/run_demo_rvc.sh](scripts/run_demo_rvc.sh) - RVC 预训练模型演示 (推荐)
+
+---
+
+### 故障排查
+
+#### 问题1: 符号链接失效
+```bash
+# 症状: 运行推理时报错 "FileNotFoundError: checkpoints/sf.pth"
+# 原因: 符号链接指向的文件不存在或路径改变
+
+# 解决方法1: 检查符号链接状态
+ls -l checkpoints/sf.pth
+
+# 解决方法2: 下载缺失的模型
+wget -P checkpoints/ https://huggingface.co/.../bridge_sf.pth
+ln -s bridge_sf.pth checkpoints/sf.pth
+```
+
+#### 问题2: 模型加载失败
+```bash
+# 症状: RuntimeError: Error(s) in loading state_dict
+# 原因: 模型文件下载不完整或损坏
+
+# 解决方法: 重新下载模型
+rm checkpoints/bridge_rvc_pretrain.pth
+wget -P checkpoints/ https://huggingface.co/.../bridge_rvc_pretrain.pth
+
+# 验证文件完整性
+ls -lh checkpoints/bridge_rvc_pretrain.pth
+# 应显示约 1.4G
+```
+
+#### 问题3: 磁盘空间不足
+```bash
+# 症状: OSError: [Errno 28] No space left on device
+# 原因: 下载模型时磁盘空间不足
+
+# 解决方法: 使用符号链接替代本地存储
+# 1. 在其他磁盘分区下载模型
+mkdir -p /mnt/data/models/
+cd /mnt/data/models/
+wget https://huggingface.co/.../bridge_sf.pth
+
+# 2. 创建符号链接到 checkpoints/
+ln -s /mnt/data/models/bridge_sf.pth /path/to/checkpoints/sf.pth
+```
+
+---
+
+### 更新日志
+
+- **2025-11-07**: 初始版本
+  - 创建符号链接策略
+  - 本地保存 3 个重要模型 (kitti, rvc_pretrain, rvc)
+  - 链接 6 个共享模型 (sf, l_sf, eth3d×2, middlebury×2)
+  - 节省存储空间 67% (4.2GB vs 12.6GB)
+
+---
